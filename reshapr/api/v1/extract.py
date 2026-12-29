@@ -45,6 +45,8 @@ def extract_netcdf(config, config_yaml):
 
     :return: File path and name that netCDF4 file was written to.
     :rtype: :py:class:`pathlib.Path`
+
+    :raises: :py:exc:`ValueError` if the destination directory is missing or not a directory.
     """
     return extract.api_extract_netcdf(config, config_yaml)
 

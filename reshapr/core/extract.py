@@ -54,6 +54,7 @@ def api_extract_netcdf(extract_config, extract_config_yaml):
         msg = "`resample` and `climatology` in the same extraction is not supported"
         logger.error(msg, config_file=os.fspath(extract_config_yaml))
         raise ValueError(msg)
+    _validate_destination_dir(extract_config, extract_config_yaml)
     model_profile = _load_model_profile(
         Path(extract_config["dataset"]["model profile"])
     )
@@ -100,7 +101,8 @@ def cli_extract(config_yaml, cli_start_date, cli_end_date):
 
     :param str cli_end_date: End date for extraction. Overrides end date in config file.
 
-    :raises: :py:exc:`SystemExit` if processing configuration YAML file cannot be found.
+    :raises: :py:exc:`SystemExit` if processing configuration YAML file cannot be found,
+             or the destination directory is invalid.
     """
     t_start = time.time()
     try:
@@ -114,6 +116,10 @@ def cli_extract(config_yaml, cli_start_date, cli_end_date):
             config_file=os.fspath(config_yaml),
         )
         raise SystemExit(2)
+    try:
+        _validate_destination_dir(config, config_yaml)
+    except ValueError:
+        raise SystemExit(2) from None
     model_profile = _load_model_profile(Path(config["dataset"]["model profile"]))
     ds_paths = calc_ds_paths(config, model_profile)
     chunk_size = calc_ds_chunk_size(config, model_profile)
@@ -141,6 +147,17 @@ def cli_extract(config_yaml, cli_start_date, cli_end_date):
         write_netcdf(extracted_ds, nc_path, encoding, nc_format, unlimited_dim)
     logger.info("total time", t_total=time.time() - t_start)
     dask_client.close()
+
+
+def _validate_destination_dir(config, config_yaml):
+    """Reject a missing or non-directory destination before starting extraction."""
+    dest_dir = Path(config["extracted dataset"]["dest dir"])
+    if not dest_dir.is_dir():
+        msg = "destination directory does not exist or is not a directory"
+        logger.error(
+            msg, config_file=os.fspath(config_yaml), dest_dir=os.fspath(dest_dir)
+        )
+        raise ValueError(f"{msg}: {dest_dir}")
 
 
 def load_config(config_yaml, start_date, end_date):

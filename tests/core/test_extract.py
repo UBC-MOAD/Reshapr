@@ -87,6 +87,31 @@ class TestCliExtract:
         )
         assert log_output.entries[1]["event"] == expected
 
+    @pytest.mark.parametrize("existing_file", [False, True])
+    def test_invalid_destination_directory(self, log_output, tmp_path, existing_file):
+        dest_dir = tmp_path / "output"
+        if existing_file:
+            dest_dir.write_text("not a directory")
+        config_yaml = tmp_path / "test_extract_config.yaml"
+        config_yaml.write_text(textwrap.dedent(f"""\
+                start date: 2015-04-01
+                end date: 2015-04-01
+                extracted dataset:
+                  dest dir: {dest_dir}
+                """))
+
+        with pytest.raises(SystemExit) as exc_info:
+            extract.cli_extract(config_yaml, "", "")
+
+        assert exc_info.value.code == 2
+        assert log_output.entries[-1]["log_level"] == "error"
+        assert log_output.entries[-1]["config_file"] == os.fspath(config_yaml)
+        assert log_output.entries[-1]["dest_dir"] == os.fspath(dest_dir)
+        assert log_output.entries[-1]["event"] == (
+            "destination directory does not exist or is not a directory"
+        )
+        assert dest_dir.is_file() if existing_file else not dest_dir.exists()
+
     def test_cli_extract(self, tmp_path):
         test_ds = xarray.Dataset(
             coords={
