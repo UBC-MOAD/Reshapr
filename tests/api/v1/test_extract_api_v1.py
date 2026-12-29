@@ -83,6 +83,23 @@ class TestExtractNetcdf:
         assert log_output.entries[0]["config_file"] == os.fspath(config_yaml)
         assert log_output.entries[0]["event"] == expected
 
+    @pytest.mark.parametrize("existing_file", [False, True])
+    def test_invalid_destination_directory(self, log_output, tmp_path, existing_file):
+        dest_dir = tmp_path / "output"
+        if existing_file:
+            dest_dir.write_text("not a directory")
+        config_yaml = tmp_path / "test_extract_config.yaml"
+        config = {"extracted dataset": {"dest dir": os.fspath(dest_dir)}}
+
+        with pytest.raises(ValueError, match="destination directory") as exc_info:
+            extract.extract_netcdf(config, config_yaml)
+
+        assert os.fspath(dest_dir) in str(exc_info.value)
+        assert log_output.entries[-1]["log_level"] == "error"
+        assert log_output.entries[-1]["config_file"] == os.fspath(config_yaml)
+        assert log_output.entries[-1]["dest_dir"] == os.fspath(dest_dir)
+        assert dest_dir.is_file() if existing_file else not dest_dir.exists()
+
     def test_extract_netcdf(self, tmp_path):
         test_ds = xarray.Dataset(
             coords={

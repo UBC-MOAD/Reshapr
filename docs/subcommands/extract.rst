@@ -39,6 +39,12 @@ Example:
 .. literalinclude:: extract_example.yaml
    :language: yaml
 
+The ``dest dir`` value in the ``extracted dataset`` section must point to an
+existing directory.
+The extraction stops before opening the source data if this path is missing or
+is not a directory.
+Reshapr does not create the destination directory automatically.
+
 Details: Coming soon...
 
 
